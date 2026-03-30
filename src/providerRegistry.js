@@ -7,9 +7,18 @@ export const PROVIDER_NAMES = Object.freeze({
   BETA: 'PROVIDER_BETA',
 })
 
+export const ALLOWED_PROVIDERS = Object.freeze([
+  PROVIDER_NAMES.ALPHA,
+  PROVIDER_NAMES.BETA,
+])
+
+const POLLING_PROVIDERS = new Set([PROVIDER_NAMES.BETA])
+
 export const isValidProviderName = (name) => {
   return name === PROVIDER_NAMES.ALPHA || name === PROVIDER_NAMES.BETA
 }
+
+export const isPollingProvider = (name) => POLLING_PROVIDERS.has(name)
 
 export const initiateProviderCharge = async (fetchImpl, { baseUrl }, body) => {
   const res = await fetchImpl(`${baseUrl}/charge`, {
@@ -33,7 +42,11 @@ export const initiateProviderCharge = async (fetchImpl, { baseUrl }, body) => {
   return { providerRef: data.providerRef, rawStatus: data.status }
 }
 
-export const pollProviderBeta = async (fetchImpl, { baseUrl }, providerRef) => {
+export const pollProviderStatus = async (
+  fetchImpl,
+  { baseUrl },
+  providerRef,
+) => {
   const res = await fetchImpl(`${baseUrl}/status/${providerRef}`, {
     method: 'GET',
   })
@@ -42,10 +55,10 @@ export const pollProviderBeta = async (fetchImpl, { baseUrl }, providerRef) => {
   try {
     data = JSON.parse(text)
   } catch {
-    throw new Error(`Beta status not JSON (${res.status})`)
+    throw new Error(`Provider status not JSON (${res.status})`)
   }
   if (!res.ok) {
-    throw new Error(data?.error || `Beta status error ${res.status}`)
+    throw new Error(data?.error || `Provider status error ${res.status}`)
   }
   return data.status
 }

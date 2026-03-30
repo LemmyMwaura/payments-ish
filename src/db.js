@@ -26,9 +26,9 @@ export const openDatabase = (dbPath) => {
     CREATE INDEX IF NOT EXISTS idx_charges_pending_init
       ON charges (status, provider_ref)
       WHERE provider_ref IS NULL AND status = 'pending';
-    CREATE INDEX IF NOT EXISTS idx_charges_beta_poll
-      ON charges (provider, status, next_poll_at)
-      WHERE provider = 'PROVIDER_BETA' AND status = 'pending';
+    CREATE INDEX IF NOT EXISTS idx_charges_poll_due
+      ON charges (status, next_poll_at)
+      WHERE status = 'pending' AND next_poll_at IS NOT NULL;
   `);
   return db;
 }

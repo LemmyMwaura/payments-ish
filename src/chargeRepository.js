@@ -28,10 +28,9 @@ export const createChargeRepository = (db) => {
     LIMIT ?
   `)
 
-  const selectBetaDue = db.prepare(`
+  const selectPollDue = db.prepare(`
     SELECT * FROM charges
-    WHERE provider = 'PROVIDER_BETA'
-      AND status = 'pending'
+    WHERE status = 'pending'
       AND provider_ref IS NOT NULL
       AND next_poll_at IS NOT NULL
       AND next_poll_at <= ?
@@ -57,7 +56,7 @@ export const createChargeRepository = (db) => {
       AND status = 'pending'
   `)
 
-  const updateBetaPollSchedule = db.prepare(`
+  const updatePollSchedule = db.prepare(`
     UPDATE charges SET
       poll_attempt = @poll_attempt,
       next_poll_at = @next_poll_at,
@@ -65,7 +64,7 @@ export const createChargeRepository = (db) => {
     WHERE id = @id
   `)
 
-  const updateBetaTerminal = db.prepare(`
+  const updatePollTerminal = db.prepare(`
     UPDATE charges SET
       status = @status,
       next_poll_at = NULL,
@@ -73,7 +72,7 @@ export const createChargeRepository = (db) => {
     WHERE id = @id AND status = 'pending'
   `)
 
-  const updateBetaTimeout = db.prepare(`
+  const updatePollTimeout = db.prepare(`
     UPDATE charges SET
       status = 'failed',
       error_message = @error_message,
@@ -143,7 +142,7 @@ export const createChargeRepository = (db) => {
 
     listPendingInit: (limit) => selectPendingInit.all(limit).map(rowToCharge),
 
-    listBetaDue: (now, limit) => selectBetaDue.all(now, limit).map(rowToCharge),
+    listPollDue: (now, limit) => selectPollDue.all(now, limit).map(rowToCharge),
 
     markInitiated: (chargeId, providerRef, nextPollAt) => {
       const ts = nowMs()
@@ -167,9 +166,9 @@ export const createChargeRepository = (db) => {
       return info.changes > 0
     },
 
-    rescheduleBetaPoll: (chargeId, pollAttempt, nextPollAt) => {
+    reschedulePoll: (chargeId, pollAttempt, nextPollAt) => {
       const ts = nowMs()
-      updateBetaPollSchedule.run({
+      updatePollSchedule.run({
         id: chargeId,
         poll_attempt: pollAttempt,
         next_poll_at: nextPollAt,
@@ -177,9 +176,9 @@ export const createChargeRepository = (db) => {
       })
     },
 
-    completeBeta: (chargeId, status) => {
+    completePoll: (chargeId, status) => {
       const ts = nowMs()
-      const info = updateBetaTerminal.run({
+      const info = updatePollTerminal.run({
         id: chargeId,
         status,
         updated_at: ts,
@@ -187,9 +186,9 @@ export const createChargeRepository = (db) => {
       return info.changes > 0
     },
 
-    failBetaTimeout: (chargeId, message) => {
+    failPollTimeout: (chargeId, message) => {
       const ts = nowMs()
-      const info = updateBetaTimeout.run({
+      const info = updatePollTimeout.run({
         id: chargeId,
         error_message: message,
         updated_at: ts,
