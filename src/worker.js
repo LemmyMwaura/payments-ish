@@ -12,11 +12,9 @@ export const createWorker = ({ repo, config, fetchImpl }) => {
     if (running) return;
     running = true;
     try {
-      console.log(`[PaymentsWorker] tick start`)
       await processPendingInits();
       await processBetaDue();
     } finally {
-      console.log(`[PaymentsWorker] tick end`)
       running = false;
     }
   };
